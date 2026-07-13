@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nova Saksham - Premium Vault</title>
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js">
+    </script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js">
+    </script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js">
+    </script>
+
+    <style>
+        /* ===== RESET ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a0a0a;
+            color: #fff;
+            min-height: 100vh;
+            padding-bottom: 100px;
+        }
+
+        .main-wrapper {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .glass-container {
+            background: rgba(20, 10, 40, 0.7);
+            backdrop-filter: blur(20px);
+            border-radius: 30px;
+            padding: 30px;
+            border: 1px solid rgba(255, 215, 0, 0.2);
+            box-shadow: 0 0 80px rgba(255, 215, 0, 0.05);
+        }
+
+        /* ===== HEADER ===== */
+        .header {
+            text-align: center;
+            padding: 15px 0 20px 0;
+            border-bottom: 2px solid rgba(255, 215, 0, 0.15);
+        }
+
+        .logo {
+            font-size: 55px;
+            font-weight: 900;
+            background: linear-gradient(135deg, #FFD700, #FFA500, #FFD700);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 3px;
+        }
+
+        .logo-sub {
+            color: #c0a0e0;
+            font-size: 14px;
+            letter-spacing: 8px;
+            margin-top: 5px;
+        }
+
+        .gold-line {
+            width: 150px;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, #FFD700, transparent);
+            margin: 15px auto;
+            border-radius: 10px;
+        }
+
+        .subscriber-badge {
+            display: inline-block;
+            background: rgba(255, 215, 0, 0.08);
+            color: #FFD700;
+            padding: 5px 20px;
+            border-radius: 30px;
+            font-size: 12px;
+            border: 1px solid rgba(255, 215, 0, 0.15);
+        }
+
+        /* ===== STATS ===== */
+        .stats-bar {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            padding: 15px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+            flex-wrap: wrap;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 20px;
+            font-weight: 700;
+            color: #FFD700;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: #666;
+            letter-spacing: 1px;
+            margin-top: 2px;
+        }
+
+        /* ===== FLOATING UPLOAD BUTTON - ALWAYS VISIBLE FOR OWNER ===== */
+        .floating-upload-btn {
+            position: fixed;
+            bottom: 25px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 999;
+            width: 92%;
+            max-width: 450px;
+            background: linear-gradient(135deg, #FFD700, #FF8C00);
+            color: #0a0a0a;
+            padding: 18px 25px;
+            border-radius: 60px;
+            border: none;
+            font-weight: 800;
+            font-size: 18px;
+            letter-spacing: 1px;
+            cursor: pointer;
+            box-shadow: 0 0 50px rgba(255, 215, 0, 0.25);
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            display: none;
+            /* Hidden by default - only shows after verification */
+        }
+
+        .floating-upload-btn.visible {
+            display: flex;
+            animation: pulse 2s infinite;
+        }
+
+        .floating-upload-btn:hover {
+            transform: translateX(-50%) scale(1.03);
+            box-shadow: 0 0 70px rgba(255, 215, 0, 0.4);
+        }
+
+        .floating-upload-btn:active {
+            transform: translateX(-50%) scale(0.95);
+        }
+
+        .floating-upload-btn .icon {
+            font-size: 24px;
+        }
+
+        .floating-upload-btn .badge {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 2px 12px;
+            border-radius: 20px;
+            font-size: 10px;
+            letter-spacing: 1px;
+        }
+
+        /* ===== HIDDEN FILE INPUT ===== */
+        #hiddenFileInput {
+            display: none;
+        }
+
+        /* ===== SEARCH ===== */
+        .search-section {
+            margin: 20px 0 25px 0;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 215, 0, 0.15);
+            border-radius: 50px;
+            padding: 4px 4px 4px 20px;
+            max-width: 550px;
+        }
+
+        .search-box input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            padding: 13px 0;
+            color: #fff;
+            font-size: 15px;
+            outline: none;
+        }
+
+        .search-box input::placeholder {
+            color: #555;
+        }
+
+        .search-box button {
+            background: linear-gradient(135deg, #FFD700, #FF8C00);
+            color: #0a0a0a;
+            border: none;
+            padding: 10px 25px;
+            border-radius: 50px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .search-box button:hover {
+            transform: scale(1.04);
+        }
+
+        .search-stats {
+            color: #666;
+            font-size: 13px;
+            margin-top: 10px;
+        }
+
+        /* ===== FILE LIST ===== */
+        .file-list-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .file-list-header h3 {
+            color: #FFD700;
+            font-size: 22px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .file-count {
+            color: #666;
+            font-size: 13px;
+            font-weight: 400;
+        }
+
+        .file-item {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 215, 0, 0.08);
+            border-radius: 16px;
+            padding: 16px 20px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s ease;
+            animation: fadeInUp 0.4s ease forwards;
+        }
+
+        .file-item:hover {
+            background: rgba(255, 215, 0, 0.04);
+            border-color: rgba(255, 215, 0, 0.2);
+        }
+
+        .file-info {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .file-icon {
+            font-size: 30px;
+            flex-shrink: 0;
+        }
+
+        .file-details {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .file-name {
+            font-size: 15px;
+            color: #e8d8f0;
+            word-break: break-all;
+        }
+
+        .file-meta {
+            font-size: 12px;
+            color: #666;
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 3px;
+        }
+
+        .file-actions {
+            display: flex;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .download-btn {
+            background: linear-gradient(135deg, #FFD700, #FF8C00);
+            color: #0a0a0a;
+            padding: 8px 20px;
+            border-radius: 30px;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 13px;
+            transition: all 0.3s ease;
+            border: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .download-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.2);
+        }
+
+        .delete-btn {
+            background: rgba(255, 0, 0, 0.15);
+            color: #ff6b6b;
+            border: 1px solid rgba(255, 0, 0, 0.2);
+            padding: 6px 14px;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 12px;
+        }
+
+        .delete-btn:hover {
+            background: rgba(255, 0, 0, 0.3);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 50px 20px;
+            color: #666;
+        }
+
+        .empty-state span {
+            font-size: 60px;
+            display: block;
+            margin-bottom: 12px;
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 40px 20px;
+            color: #666;
+        }
+
+        .no-results span {
+            font-size: 40px;
+            display: block;
+            margin-bottom: 10px;
+        }
+
+        /* ===== FOOTER ===== */
+        .footer {
+            text-align: center;
+            padding: 20px 0 10px 0;
+            border-top: 1px solid rgba(255, 215, 0, 0.08);
+            margin-top: 30px;
+            color: #555;
+            font-size: 13px;
+        }
+
+        .footer .gold {
+            color: #FFD700;
+        }
+
+        /* ===== TOAST ===== */
+        .toast {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(20, 10, 40, 0.95);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 215, 0, 0.2);
+            padding: 14px 25px;
+            border-radius: 16px;
+            color: #FFD700;
+            font-weight: 600;
+            box-shadow: 0 0 50px rgba(255, 215, 0, 0.05);
+            z-index: 9999;
+            animation: fadeInUp 0.4s ease;
+            display: none;
+            max-width: 90%;
+            text-align: center;
+            font-size: 14px;
+        }
+
+        .toast.show {
+            display: block;
+        }
+
+        .toast.error {
+            border-color: rgba(255, 0, 0, 0.3);
+            color: #ff6b6b;
+        }
+
+        /* ===== PROGRESS ===== */
+        .upload-progress {
+            display: none;
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90%;
+            max-width: 450px;
+            background: rgba(20, 10, 40, 0.95);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 215, 0, 0.2);
+            padding: 20px 25px;
+            border-radius: 20px;
+            z-index: 9998;
+        }
+
+        .upload-progress.visible {
+            display: block;
+            animation: fadeInUp 0.4s ease;
+        }
+
+        .upload-progress .title {
+            color: #b0a0c0;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #FFD700, #FF8C00);
+            border-radius: 10px;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .progress-text {
+            color: #888;
+            font-size: 12px;
+            margin-top: 8px;
+            text-align: center;
+        }
+
+        /* ===== ANIMATIONS ===== */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(15px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes pulse {
+            0%,
+            100% {
+                box-shadow: 0 0 40px rgba(255, 215, 0, 0.2);
+            }
+            50% {
+                box-shadow: 0 0 70px rgba(255, 215, 0, 0.4);
+            }
+        }
+
+        .loading-shimmer {
+            background: linear-gradient(90deg, rgba(255, 255, 255, 0.02) 25%, rgba(255, 255, 255, 0.05) 50%, rgba(255, 255, 255, 0.02) 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 12px;
+        }
+
+        @keyframes shimmer {
+            0% {
+                background-position: -200% 0;
+            }
+            100% {
+                background-position: 200% 0;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .logo {
+                font-size: 35px;
+            }
+            .glass-container {
+                padding: 15px;
+                border-radius: 20px;
+            }
+            .stats-bar {
+                gap: 20px;
+            }
+            .stat-number {
+                font-size: 16px;
+            }
+            .file-item {
+                flex-direction: column;
+                gap: 12px;
+                align-items: stretch;
+            }
+            .file-info {
+                flex-wrap: wrap;
+            }
+            .file-actions {
+                justify-content: flex-end;
+            }
+            .search-box {
+                max-width: 100%;
+                padding: 4px 4px 4px 14px;
+            }
+            .search-box input {
+                font-size: 14px;
+                padding: 11px 0;
+            }
+            .search-box button {
+                padding: 8px 16px;
+                font-size: 13px;
+            }
+            .floating-upload-btn {
+                padding: 15px 20px;
+                font-size: 15px;
+                width: 95%;
+            }
+            .toast {
+                bottom: 90px;
+                font-size: 13px;
+                padding: 12px 18px;
+            }
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0a0a0a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #FFD700;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ===== TOAST ===== -->
+    <div id="toast" class="toast"></div>
+
+    <!-- ===== UPLOAD PROGRESS ===== -->
+    <div id="uploadProgress" class="upload-progress">
+        <div class="title" id="progressTitle">⏳ Uploading...</div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <div class="progress-text" id="progressText">0%</div>
+    </div>
+
+    <!-- ===== FLOATING UPLOAD BUTTON - CLEARLY VISIBLE! ===== -->
+    <button id="floatingUploadBtn" class="floating-upload-btn" onclick="triggerUpload()">
+        <span class="icon">📤</span>
+        Upload Files
+        <span class="badge">👑 Owner</span>
+    </button>
+
+    <!-- ===== HIDDEN FILE INPUT ===== -->
+    <input type="file" id="hiddenFileInput" multiple>
+
+    <!-- ===== MAIN ===== -->
+    <div class="main-wrapper">
+
+        <div class="glass-container">
+
+            <!-- ===== HEADER ===== -->
+            <div class="header">
+                <div class="logo">✦ NOVA SAKSHAM ✦</div>
+                <div class="logo-sub">PREMIUM VAULT</div>
+                <div class="gold-line"></div>
+                <span class="subscriber-badge">📥 Free Downloads for Subscribers</span>
+            </div>
+
+            <!-- ===== STATS ===== -->
+            <div class="stats-bar">
+                <div class="stat-item">
+                    <div class="stat-number" id="totalFiles">0</div>
+                    <div class="stat-label">📂 Total Files</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="totalDownloads">0</div>
+                    <div class="stat-label">⬇ Downloads</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="storageUsed">0 MB</div>
+                    <div class="stat-label">💾 Storage</div>
+                </div>
+            </div>
+
+            <!-- ===== SEARCH ===== -->
+            <div class="search-section">
+                <div class="search-box">
+                    <input type="text" id="searchInput" placeholder="🔍 Search files by name..." oninput="searchFiles()">
+                    <button onclick="searchFiles()">Search</button>
+                </div>
+                <div id="searchStats" class="search-stats">Loading files...</div>
+            </div>
+
+            <!-- ===== FILE LIST ===== -->
+            <div class="file-list">
+                <div class="file-list-header">
+                    <h3>📂 Available Files <span id="fileCount" class="file-count"></span></h3>
+                    <button onclick="loadFiles()" style="background:rgba(255,255,255,0.05);color:#888;border:1px solid rgba(255,255,255,0.08);padding:6px 16px;border-radius:30px;cursor:pointer;font-size:12px;">🔄 Refresh</button>
+                </div>
+                <div id="fileListContainer">
+                    <div class="loading-shimmer" style="height:55px;"></div>
+                    <div class="loading-shimmer" style="height:55px;"></div>
+                </div>
+            </div>
+
+            <!-- ===== FOOTER ===== -->
+            <div class="footer">
+                <p>Made with ❤️ for <span class="gold">Nova Saksham</span> • © 2026</p>
+                <p style="font-size:11px;color:#333;margin-top:4px;">⚡ Secure Cloud Storage</p>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- ===== JAVASCRIPT ===== -->
+    <!-- ========================================================== -->
+    <script>
+        // ========================================================
+        // FIREBASE CONFIG - REPLACE WITH YOUR OWN
+        // ========================================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyDemoKeyReplaceWithYourOwn",
+            authDomain: "your-project.firebaseapp.com",
+            databaseURL: "https://your-project-default-rtdb.firebaseio.com",
+            projectId: "your-project",
+            storageBucket: "your-project.appspot.com",
+            messagingSenderId: "123456789",
+            appId: "1:123456789:web:abcdef123456"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const storage = firebase.storage();
+        const database = firebase.database();
+
+        // ========================================================
+        // CONFIG
+        // ========================================================
+        const OWNER_CODE = "201141421";
+
+        // ========================================================
+        // STATE
+        // ========================================================
+        let isOwner = false;
+        let allFiles = [];
+        let filteredFiles = [];
+        let totalDownloads = 0;
+
+        // ========================================================
+        // DOM REFS
+        // ========================================================
+        const floatingBtn = document.getElementById('floatingUploadBtn');
+        const hiddenInput = document.getElementById('hiddenFileInput');
+        const uploadProgress = document.getElementById('uploadProgress');
+        const progressFill = document.getElementById('progressFill');
+        const progressText = document.getElementById('progressText');
+        const progressTitle = document.getElementById('progressTitle');
+        const fileListContainer = document.getElementById('fileListContainer');
+        const searchInput = document.getElementById('searchInput');
+        const searchStats = document.getElementById('searchStats');
+        const fileCount = document.getElementById('fileCount');
+        const totalFilesEl = document.getElementById('totalFiles');
+        const totalDownloadsEl = document.getElementById('totalDownloads');
+        const storageUsedEl = document.getElementById('storageUsed');
+        const toast = document.getElementById('toast');
+
+        // ========================================================
+        // TOAST
+        // ========================================================
+        function showToast(message, isError = false) {
+            toast.textContent = message;
+            toast.className = 'toast show' + (isError ? ' error' : '');
+            setTimeout(() => toast.classList.remove('show'), 4000);
+        }
+
+        // ========================================================
+        // CHECK OWNER - VERIFICATION
+        // ========================================================
+        function checkOwner() {
+            const code = prompt('🔐 Enter Owner Verification Code:');
+            if (code === null) {
+                showToast('❌ Verification cancelled', true);
+                return false;
+            }
+
+            if (code.trim() === OWNER_CODE) {
+                isOwner = true;
+                floatingBtn.classList.add('visible');
+                showToast('✅ Verified! You can now upload files.');
+                return true;
+            } else {
+                isOwner = false;
+                floatingBtn.classList.remove('visible');
+                showToast('❌ Invalid code!', true);
+                return false;
+            }
+        }
+
+        // ========================================================
+        // TRIGGER UPLOAD - CLICK FLOATING BUTTON
+        // ========================================================
+        function triggerUpload() {
+            if (!isOwner) {
+                const verified = checkOwner();
+                if (!verified) return;
+            }
+
+            // Trigger file input
+            hiddenInput.click();
+        }
+
+        // ========================================================
+        // UPLOAD FILES
+        // ========================================================
+        hiddenInput.addEventListener('change', function(e) {
+            const files = e.target.files;
+            if (files.length === 0) return;
+
+            if (!isOwner) {
+                const verified = checkOwner();
+                if (!verified) {
+                    hiddenInput.value = '';
+                    return;
+                }
+            }
+
+            uploadProgress.classList.add('visible');
+            progressFill.style.width = '0%';
+            progressText.textContent = '0%';
+
+            let uploaded = 0;
+            const total = files.length;
+            let totalBytes = 0;
+            let uploadedBytes = 0;
+
+            Array.from(files).forEach((file) => {
+                totalBytes += file.size;
+            });
+
+            Array.from(files).forEach((file) => {
+                if (file.size > 1073741824) {
+                    showToast(`❌ ${file.name} is larger than 1GB!`, true);
+                    uploaded++;
+                    updateProgress(uploaded, total, uploadedBytes, totalBytes);
+                    return;
+                }
+
+                const storageRef = storage.ref('files/' + Date.now() + '_' + file.name);
+                const uploadTask = storageRef.put(file);
+
+                uploadTask.on('state_changed',
+                    (snapshot) => {
+                        const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+                        uploadedBytes += snapshot.bytesTransferred - (snapshot.totalBytes - snapshot
+                        .bytesTransferred);
+                        updateProgress(uploaded, total, uploadedBytes, totalBytes);
+                    },
+                    (error) => {
+                        showToast('❌ Upload failed: ' + error.message, true);
+                        uploaded++;
+                        updateProgress(uploaded, total, uploadedBytes, totalBytes);
+                    },
+                    () => {
+                        uploadTask.snapshot.ref.getDownloadURL().then((downloadURL) => {
+                            const fileData = {
+                                name: file.name,
+                                size: file.size,
+                                type: file.type,
+                                url: downloadURL,
+                                uploader: 'Owner',
+                                uploadDate: firebase.database.ServerValue.TIMESTAMP,
+                                downloads: 0
+                            };
+
+                            database.ref('files').push().set(fileData)
+                                .then(() => {
+                                    uploaded++;
+                                    updateProgress(uploaded, total, uploadedBytes, totalBytes);
+                                    if (uploaded === total) {
+                                        progressTitle.textContent = '✅ All files uploaded!';
+                                        setTimeout(() => {
+                                            uploadProgress.classList.remove('visible');
+                                            loadFiles();
+                                            hiddenInput.value = '';
+                                            showToast('✅ Files uploaded successfully!');
+                                        }, 1500);
+                                    }
+                                })
+                                .catch(error => {
+                                    showToast('❌ Database error: ' + error.message, true);
+                                    uploaded++;
+                                    updateProgress(uploaded, total, uploadedBytes, totalBytes);
+                                });
+                        });
+                    }
+                );
+            });
+        });
+
+        function updateProgress(uploaded, total, uploadedBytes, totalBytes) {
+            const percent = totalBytes > 0 ? (uploadedBytes / totalBytes) * 100 : 0;
+            const clampedPercent = Math.min(percent, 100);
+            progressFill.style.width = clampedPercent + '%';
+            progressText.textContent = clampedPercent.toFixed(1) + '%';
+            progressTitle.textContent = `⏳ Uploading ${uploaded}/${total} files`;
+        }
+
+        // ========================================================
+        // LOAD FILES
+        // ========================================================
+        function loadFiles() {
+            fileListContainer.innerHTML = `
+                <div class="loading-shimmer" style="height:55px;"></div>
+                <div class="loading-shimmer" style="height:55px;"></div>
+            `;
+
+            database.ref('files').orderByChild('uploadDate').on('value', snapshot => {
+                const data = snapshot.val();
+                if (!data) {
+                    allFiles = [];
+                    filteredFiles = [];
+                    renderFiles();
+                    updateStats();
+                    return;
+                }
+
+                allFiles = Object.keys(data).map(key => ({
+                    key: key,
+                    ...data[key]
+                })).sort((a, b) => (b.uploadDate || 0) - (a.uploadDate || 0));
+
+                filteredFiles = [...allFiles];
+                renderFiles();
+                updateStats();
+            }, error => {
+                showToast('❌ Error loading files', true);
+            });
+        }
+
+        // ========================================================
+        // UPDATE STATS
+        // ========================================================
+        function updateStats() {
+            totalFilesEl.textContent = allFiles.length;
+
+            let totalSize = 0;
+            allFiles.forEach(file => {
+                totalSize += file.size || 0;
+            });
+
+            const sizeInMB = (totalSize / 1048576).toFixed(1);
+            if (sizeInMB > 1024) {
+                storageUsedEl.textContent = (sizeInMB / 1024).toFixed(2) + ' GB';
+            } else {
+                storageUsedEl.textContent = sizeInMB + ' MB';
+            }
+
+            let downloads = 0;
+            allFiles.forEach(file => {
+                downloads += file.downloads || 0;
+            });
+            totalDownloadsEl.textContent = downloads;
+        }
+
+        // ========================================================
+        // SEARCH
+        // ========================================================
+        function searchFiles() {
+            const query = searchInput.value.toLowerCase().trim();
+            if (!query) {
+                filteredFiles = [...allFiles];
+            } else {
+                filteredFiles = allFiles.filter(file =>
+                    file.name.toLowerCase().includes(query)
+                );
+            }
+            renderFiles();
+        }
+
+        // ========================================================
+        // RENDER FILES
+        // ========================================================
+        function renderFiles() {
+            if (allFiles.length === 0) {
+                fileListContainer.innerHTML = `
+                    <div class="empty-state">
+                        <span>📭</span>
+                        <p style="color:#888;font-size:16px;">No Files Available</p>
+                        <p style="color:#555;font-size:13px;margin-top:5px;">Owner will upload files soon!</p>
+                    </div>
+                `;
+                fileCount.textContent = '';
+                searchStats.textContent = 'No files available';
+                return;
+            }
+
+            if (filteredFiles.length === 0) {
+                fileListContainer.innerHTML = `
+                    <div class="no-results">
+                        <span>🔍</span>
+                        <p>No results found for "<strong>${searchInput.value}</strong>"</p>
+                    </div>
+                `;
+                fileCount.textContent = `(${allFiles.length} total)`;
+                searchStats.textContent = `No matches found`;
+                return;
+            }
+
+            let html = '';
+            filteredFiles.forEach(file => {
+                const fileSize = file.size || 0;
+                const sizeStr = fileSize > 1073741824 ? '1GB+' :
+                    fileSize > 1048576 ? (fileSize / 1048576).toFixed(1) + ' MB' :
+                    fileSize > 1024 ? (fileSize / 1024).toFixed(1) + ' KB' :
+                    fileSize + ' B';
+
+                html += `
+                    <div class="file-item">
+                        <div class="file-info">
+                            <span class="file-icon">${getFileIcon(file.name)}</span>
+                            <div class="file-details">
+                                <div class="file-name">${highlightSearch(file.name)}</div>
+                                <div class="file-meta">
+                                    <span>📦 ${sizeStr}</span>
+                                    <span>📅 ${formatDate(file.uploadDate)}</span>
+                                    <span>⬇ ${file.downloads || 0} downloads</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="file-actions">
+                            <a href="${file.url}" download="${file.name}" class="download-btn" onclick="trackDownload('${file.key}')">⬇ Download</a>
+                            ${isOwner ? `<button class="delete-btn" onclick="deleteFile('${file.key}')">✕</button>` : ''}
+                        </div>
+                    </div>
+                `;
+            });
+
+            fileListContainer.innerHTML = html;
+            fileCount.textContent = `(${filteredFiles.length}/${allFiles.length})`;
+            searchStats.textContent = `Showing ${filteredFiles.length} of ${allFiles.length} files`;
+        }
+
+        // ========================================================
+        // TRACK DOWNLOADS
+        // ========================================================
+        function trackDownload(fileKey) {
+            database.ref('files/' + fileKey).transaction((currentData) => {
+                if (currentData) {
+                    currentData.downloads = (currentData.downloads || 0) + 1;
+                }
+                return currentData;
+            });
+        }
+
+        // ========================================================
+        // DELETE FILE
+        // ========================================================
+        function deleteFile(fileKey) {
+            if (!isOwner) {
+                const verified = checkOwner();
+                if (!verified) return;
+            }
+
+            if (confirm('⚠️ Delete this file permanently?')) {
+                database.ref('files/' + fileKey).once('value')
+                    .then(snapshot => {
+                        const file = snapshot.val();
+                        if (file && file.url) {
+                            const storageRef = storage.refFromURL(file.url);
+                            return storageRef.delete().then(() => file);
+                        }
+                        return file;
+                    })
+                    .then(() => {
+                        return database.ref('files/' + fileKey).remove();
+                    })
+                    .then(() => {
+                        showToast('✅ File deleted!');
+                        loadFiles();
+                    })
+                    .catch(() => {
+                        database.ref('files/' + fileKey).remove()
+                            .then(() => {
+                                showToast('✅ File removed');
+                                loadFiles();
+                            });
+                    });
+            }
+        }
+
+        // ========================================================
+        // UTILITY FUNCTIONS
+        // ========================================================
+
+        function getFileIcon(filename) {
+            const ext = filename.split('.').pop().toLowerCase();
+            const icons = {
+                'apk': '📱',
+                'zip': '📦',
+                'rar': '📦',
+                'pdf': '📄',
+                'doc': '📝',
+                'docx': '📝',
+                'xls': '📊',
+                'xlsx': '📊',
+                'ppt': '📽️',
+                'pptx': '📽️',
+                'jpg': '🖼️',
+                'jpeg': '🖼️',
+                'png': '🖼️',
+                'gif': '🖼️',
+                'mp4': '🎬',
+                'mp3': '🎵',
+                'txt': '📃'
+            };
+            return icons[ext] || '📎';
+        }
+
+        function formatDate(timestamp) {
+            if (!timestamp) return 'Just now';
+            const date = new Date(timestamp);
+            const now = new Date();
+            const diff = (now - date) / 1000;
+
+            if (diff < 60) return 'Just now';
+            if (diff < 3600) return Math.floor(diff / 60) + 'm ago';
+            if (diff < 86400) return Math.floor(diff / 3600) + 'h ago';
+            if (diff < 604800) return Math.floor(diff / 86400) + 'd ago';
+
+            return date.toLocaleDateString('hi-IN', {
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric'
+            });
+        }
+
+        function highlightSearch(text) {
+            const query = searchInput.value.trim();
+            if (!query) return text;
+            const regex = new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+            return text.replace(regex, '<span style="color:#FFD700;background:rgba(255,215,0,0.1);padding:0 4px;border-radius:3px;">$1</span>');
+        }
+
+        // ========================================================
+        // KEYBOARD SHORTCUT
+        // ========================================================
+        document.addEventListener('keydown', function(e) {
+            if (e.ctrlKey && e.key === 'u') {
+                e.preventDefault();
+                triggerUpload();
+            }
+        });
+
+        // ========================================================
+        // INIT
+        // ========================================================
+        loadFiles();
+
+        console.log('✦ Nova Saksham Vault Loaded ✦');
+        console.log('📱 Upload button at bottom of screen');
+        console.log('🔑 Code: 201141421');
+        console.log('💡 Click floating button to upload');
+    </script>
+
+</body>
+</html>
